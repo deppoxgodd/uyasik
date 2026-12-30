@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#09090f" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Уясик ♡</title>
+    <meta
+      name="description"
+      content="Уясик, это тебе. Цветы, которые не завянут."
+    />
+    <link rel="icon" href="heart.svg" />
+    <link
+      rel="preload"
+      href="mono.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="bouquet.js"></script>
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true"></div>
+    <header>
+      <div class="brand">
+        <img src="heart.svg" width="25" height="22" alt="" />Для тебя
+      </div>
+      <button id="replay" type="button" aria-label="Повторить анимацию букета">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.85"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3.5 4v6H10M4 10a8.3 8.3 0 1 1 .8 6" />
+        </svg>
+        Повторить
+      </button>
+    </header>
+    <main>
+      <div class="gift">
+        <button
+          id="bouquet"
+          type="button"
+          aria-label="Букет из семи цветов. Нажми, чтобы выпустить сердечки"
+        >
+          <canvas width="1620" height="1836"></canvas>
+        </button>
+        <div class="greeting">
+          <p class="caption">Цветы, которые не завянут</p>
+          <h1>Уясик</h1>
+          <p class="message">
+            Ты прекраснее всех цветов<span
+              class="cursor"
+              aria-hidden="true"
+            ></span>
+          </p>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
