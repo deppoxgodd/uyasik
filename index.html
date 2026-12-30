@@ -21,8 +21,8 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css" />
-    <script defer src="bouquet.js"></script>
+    <link rel="stylesheet" href="style.css?v=2" />
+    <script defer src="bouquet.js?v=2"></script>
   </head>
   <body>
     <div class="sky" aria-hidden="true"></div>
@@ -50,17 +50,20 @@
         <button
           id="bouquet"
           type="button"
-          aria-label="Букет из семи цветов. Нажми, чтобы выпустить сердечки"
+          aria-label="Букет с лилиями, хризантемами, розами и ромашками. Нажми, чтобы выпустить сердечки"
         >
-          <canvas width="1620" height="1836"></canvas>
+          <span class="arrangement" aria-hidden="true"
+            ><canvas width="1620" height="1836"></canvas
+          ></span>
         </button>
         <div class="greeting">
           <p class="caption">Цветы, которые не завянут</p>
           <h1>Уясик</h1>
           <p class="message">
-            Ты прекраснее всех цветов<span
-              class="cursor"
-              aria-hidden="true"
+            <span class="line"
+              ><span class="typing"
+                ><span class="words">Ты прекраснее всех цветов</span
+                ><span class="cursor" aria-hidden="true"></span></span
             ></span>
           </p>
         </div>

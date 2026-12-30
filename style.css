@@ -306,3 +306,55 @@ h1 {
     transition: none !important;
   }
 }
+.arrangement {
+  display: block;
+  position: relative;
+  transform-origin: 50% 78%;
+  animation: breeze 5.6s ease-in-out infinite;
+}
+.flower {
+  position: absolute;
+  aspect-ratio: 1;
+  animation: flutter ease-in-out infinite;
+}
+@keyframes breeze {
+  0%,
+  100% {
+    transform: skewX(var(--tilt, 0rad));
+  }
+  50% {
+    transform: skewX(calc(-1 * var(--tilt, 0rad)));
+  }
+}
+@keyframes flutter {
+  0%,
+  100% {
+    transform: translateX(-1px);
+  }
+  50% {
+    transform: translateX(1px);
+  }
+}
+.message {
+  width: min(35ch, 94vw);
+  white-space: nowrap;
+}
+.line {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+}
+.line::before {
+  content: attr(data-full);
+  visibility: hidden;
+  padding-right: 0.7em;
+}
+.typing {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: pre;
+}
+.editing .cursor {
+  animation: none;
+}

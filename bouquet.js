@@ -4,10 +4,7 @@ const $ = (selector) => document.querySelector(selector);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const tau = Math.PI * 2;
 const canvas = $('canvas');
-const art = document.createElement('canvas');
-art.width = canvas.width;
-art.height = canvas.height;
-const ctx = art.getContext('2d');
+const arrangement = $('.arrangement');
 const W = 540,
   H = 612;
 const grid = new Map();
@@ -114,6 +111,8 @@ function greenery() {
     [466, 229, 231, -10],
     [251, 215, 296, -11],
     [370, 246, 242, 14],
+    [148, 308, 308, 11],
+    [314, 343, 252, -4],
   ]) {
     stem(x, y, xe, 588 - Math.abs(xe - 270) * 0.36, b);
   }
@@ -279,6 +278,81 @@ function rose(cx, cy, r, angle, colors) {
   });
 }
 
+// Six curving, pointed tepals, a speckled throat and long pollen-tipped stamens.
+function lily(cx, cy, r, angle, colors) {
+  for (const i of [1, 3, 5, 0, 2, 4]) {
+    const a = angle + (i * tau) / 6;
+    const cos = Math.cos(a),
+      sin = Math.sin(a);
+    const length = r * (i % 2 ? 0.93 : 1);
+    area(cx, cy, r, r, (u, v, x, y) => {
+      const t = (u * cos + v * sin) / length;
+      if (t <= 0 || t > 1) return;
+      const curve = 0.12 * Math.sin(Math.PI * t) * r;
+      const halfWidth =
+        r * (i % 2 ? 0.2 : 0.24) * Math.sin(Math.PI * t) ** 0.95;
+      const q = (-u * sin + v * cos - curve) / (halfWidth + 1);
+      if (Math.abs(q) > 1) return;
+      const rib = Math.abs(q) < 0.15;
+      const fleck = t > 0.22 && t < 0.58 && rand() < 0.15;
+      const tone =
+        0.18 +
+        0.69 * t +
+        0.36 * Math.abs(q) -
+        0.16 * (i % 2) -
+        (rib ? 0.23 : 0);
+      const color =
+        t < 0.21 ? '#daf666' : fleck ? '#ad2954' : shade(colors, tone);
+      put(x, y, fleck ? 'o' : rib ? '#' : pick('@@@O8'), color);
+    });
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = angle + 0.41 + (i * tau) / 6;
+    const length = r * (i % 2 ? 0.28 : 0.37);
+    const x = Math.cos(a),
+      y = Math.sin(a);
+    const symbol =
+      Math.abs(x) < 0.46
+        ? '|'
+        : Math.abs(y) < 0.4
+          ? '-'
+          : x * y > 0
+            ? '\\'
+            : '/';
+    for (let d = 0; d < length; d += 4)
+      put(cx + x * d, cy + y * d, symbol, '#ffe45e');
+    put(cx + x * length, cy + y * length, '@', '#ff872d');
+    put(cx + x * length + Math.sign(x) * dx, cy + y * length, '#', '#dd5926');
+  }
+  put(cx, cy, '@', '#f5ff9b');
+}
+
+// Many narrow rays curl over one another in successively shorter rings.
+function chrysanthemum(cx, cy, r, angle, colors) {
+  for (let ring = 0; ring < 5; ring++) {
+    const n = 23 - 4 * ring;
+    const radius = r * (1 - ring * 0.19);
+    for (let i = 0; i < n; i++) {
+      const a = angle + (i * tau) / n + ring * 0.45;
+      const cos = Math.cos(a),
+        sin = Math.sin(a);
+      const length = radius * (0.87 + 0.16 * rand());
+      const width = (radius * 2.35) / n;
+      area(cx, cy, radius, radius, (u, v, x, y) => {
+        const t = (u * cos + v * sin) / length;
+        if (t < 0.18 || t > 1) return;
+        const q = (-u * sin + v * cos) / width - 0.85 * Math.sin(t * Math.PI);
+        if (((t - 0.59) / 0.42) ** 2 + q * q > 1) return;
+        const tone = 0.17 + 0.66 * t + 0.24 * q - 0.08 * ring + rand() * 0.1;
+        put(x, y, t > 0.89 ? '*' : pick('#@@8'), shade(colors, tone));
+      });
+    }
+  }
+  area(cx, cy, 9, 9, (u, v, x, y) => {
+    if (Math.hypot(u, v) < 9) put(x, y, '@', pick(pollen));
+  });
+}
+
 function bow() {
   const ribbon = [
     '#bf265f',
@@ -336,43 +410,89 @@ function bow() {
       put(x, y, '@', shade(ribbon, 0.51 - v / 71 - u / 87 + rand() * 0.12));
   });
 }
-greenery();
-daisy(465, 233, 62, 10, 0.9, gold, 0.26);
-daisy(84, 242, 71, 10, 0.62, gold, 0.3);
-daisy(283, 76, 72, 9, 0.21, cream);
-daisy(157, 111, 80, 8, 0.27, pink);
-rose(406, 137, 75, 0.32, coral);
-rose(241, 229, 82, -0.34, blush);
-daisy(368, 274, 70, 8, 0.1, lilac, 0.32);
-bow();
-
-// Render the text once at high resolution, then reveal it one row at a time.
-function draw() {
-  ctx.setTransform(3, 0, 0, 3, 0, 0);
-  ctx.clearRect(0, 0, W, H);
+// Pre-render the stems and each flower separately. The browser only needs
+// to move the cached layers when the wind blows.
+const layers = [];
+function layer(paint, x = 0, y = 0, radius = 0, ...args) {
+  grid.clear();
+  paint(x, y, radius, ...args);
+  const reach = Math.ceil(radius * 1.1) + 10;
+  const left = radius ? x - reach : 0,
+    top = radius ? y - reach : 0;
+  const width = radius ? reach * 2 : W,
+    height = radius ? reach * 2 : H;
+  const art = document.createElement('canvas');
+  art.width = width * 3;
+  art.height = height * 3;
+  const ctx = art.getContext('2d');
+  ctx.setTransform(3, 0, 0, 3, -left * 3, -top * 3);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '800 7.65px Bouquet, monospace';
+  if (radius) {
+    ctx.fillStyle = '#0c0a11';
+    for (const { x, y } of grid.values())
+      ctx.fillRect(x - dx / 2, y - dy / 2, dx + 0.2, dy + 0.2);
+  }
   for (const { x, y, glyph, color } of grid.values()) {
     ctx.fillStyle = color;
     ctx.fillText(glyph, x, y);
   }
-  ctx.save();
-  ctx.globalCompositeOperation = 'destination-over';
-  ctx.globalAlpha = 0.63;
+  ctx.globalCompositeOperation = radius ? 'lighter' : 'destination-over';
+  ctx.globalAlpha = radius ? 0.26 : 0.63;
   ctx.filter = 'blur(12px)';
-  ctx.drawImage(art, 0, 0, W, H);
-  ctx.restore();
+  ctx.drawImage(art, left, top, width, height);
+
+  const surface = radius ? document.createElement('canvas') : canvas;
+  if (radius) {
+    surface.className = 'flower';
+    surface.style.width = (width / W) * 100 + '%';
+    surface.style.left = (left / W) * 100 + '%';
+    surface.style.top = (top / H) * 100 + '%';
+    surface.style.animationDuration = 4.6 + (layers.length % 4) * 0.47 + 's';
+    surface.style.animationDelay = -(x / 260 + layers.length * 0.21) + 's';
+    arrangement.append(surface);
+  }
+  layers.push({ surface, art });
+}
+
+function draw() {
+  layer(() => {
+    greenery();
+    bow();
+  });
+  layer(chrysanthemum, 464, 232, 64, 0.28, gold);
+  layer(chrysanthemum, 81, 238, 70, 0.7, gold);
+  layer(lily, 282, 86, 88, -1.54, cream);
+  layer(daisy, 149, 110, 77, 8, 0.27, pink);
+  layer(rose, 407, 133, 74, 0.32, coral);
+  layer(rose, 241, 222, 80, -0.34, blush);
+  layer(daisy, 367, 264, 68, 8, 0.1, lilac, 0.32);
+  layer(chrysanthemum, 314, 343, 54, 0.4, blush);
+  layer(lily, 149, 313, 86, -0.72, [
+    '#d92667',
+    '#ff6290',
+    '#ff98b7',
+    '#ffc8d4',
+    '#ffe4eb',
+    '#fff8fc',
+  ]);
   fit();
 }
 function fit() {
   const scale = Math.min(3, (canvas.clientWidth * devicePixelRatio) / W);
   if (!scale) return;
-  canvas.width = Math.round(W * scale);
-  canvas.height = Math.round(H * scale);
-  const target = canvas.getContext('2d');
-  target.imageSmoothingQuality = 'high';
-  target.drawImage(art, 0, 0, canvas.width, canvas.height);
+  arrangement.style.setProperty(
+    '--tilt',
+    Math.atan(2 / (canvas.clientHeight * 0.65)) + 'rad',
+  );
+  for (const { surface, art } of layers) {
+    surface.width = Math.round((art.width * scale) / 3);
+    surface.height = Math.round((art.height * scale) / 3);
+    const target = surface.getContext('2d');
+    target.imageSmoothingQuality = 'high';
+    target.drawImage(art, 0, 0, surface.width, surface.height);
+  }
 }
 
 function stars() {
@@ -423,9 +543,74 @@ const bouquet = $('#bouquet'),
 const caption = $('.caption'),
   nameLine = $('h1'),
   message = $('.message');
+const words = $('.words');
+const line = $('.line');
+const compliments = [
+  words.textContent,
+  'Обожаю, как ты смеёшься',
+  'У тебя удивительно добрые глаза',
+  'С тобой даже молчать уютно',
+  'Тебе так идёт улыбка',
+  'С тобой хочется делиться всем',
+  'Ты умеешь согреть одним словом',
+  'Твой голос хочется слушать часами',
+  'Обожаю твои маленькие причуды',
+  'Ты делаешь обычный день особенным',
+  'У тебя самое тёплое сердце',
+  'Как же мне повезло с тобой',
+];
+let messageTimer;
+function startMessages() {
+  clearTimeout(messageTimer);
+  const cycle = 5000;
+  line.dataset.full = compliments[0];
+  const start = performance.now() + (reduced.matches ? 0 : 1700);
+  let current = -1;
+  function tick() {
+    const elapsed = performance.now() - start;
+    if (elapsed < 0) {
+      message.style.visibility = 'hidden';
+      messageTimer = setTimeout(tick, Math.ceil(-elapsed));
+      return;
+    }
+    message.style.visibility = '';
+    const index = Math.floor(elapsed / cycle) % compliments.length;
+    const phrase = compliments[index];
+    const t = elapsed % cycle;
+    if (index !== current) {
+      line.dataset.full = phrase;
+      current = index;
+    }
+
+    // Keep the left edge still as the cursor moves. Rest between key strokes
+    // and sleep through the long pause after each complete compliment.
+    const typeMs = phrase.length * 38;
+    const eraseAt = cycle - 150 - phrase.length * 21;
+    let count = phrase.length;
+    let next = cycle;
+    if (!reduced.matches) {
+      if (t < typeMs) {
+        count = Math.floor(t / 38);
+        next = (count + 1) * 38;
+      } else if (t < eraseAt) {
+        next = eraseAt;
+      } else if (t < cycle - 150) {
+        const erased = Math.floor((t - eraseAt) / 21) + 1;
+        count -= erased;
+        next = eraseAt + erased * 21;
+      } else count = 0;
+    }
+    words.textContent = phrase.slice(0, count);
+    line.classList.toggle('editing', count !== phrase.length);
+    messageTimer = setTimeout(tick, Math.ceil(next - t));
+  }
+  tick();
+}
+
 function play() {
+  startMessages();
   for (const el of [
-    canvas,
+    bouquet,
     caption,
     nameLine,
     message,
@@ -438,7 +623,7 @@ function play() {
     return;
   }
   const both = { fill: 'backwards' };
-  canvas.animate(
+  bouquet.animate(
     [{ clipPath: 'inset(0 0 100%)' }, { clipPath: 'inset(0 0 0%)' }],
     { duration: 1240, easing: 'steps(87,end)', ...both },
   );
@@ -457,10 +642,9 @@ function play() {
     );
   }
   type(nameLine, 1290, 325, 5);
-  type(message, 1700, 895, message.textContent.trim().length);
 }
 function hearts(event) {
-  const box = canvas.getBoundingClientRect();
+  const box = bouquet.getBoundingClientRect();
   const x = event.detail ? event.clientX : box.left + box.width * 0.5;
   const y = event.detail ? event.clientY : box.top + box.height * 0.44;
   for (let i = 0; i < (reduced.matches ? 1 : 10); i++) {
@@ -506,6 +690,7 @@ new ResizeObserver(() => {
   fit();
   stars();
 }).observe(bouquet);
+reduced.addEventListener('change', play);
 bouquet.addEventListener('click', hearts);
 replay.addEventListener('click', () => {
   play();
